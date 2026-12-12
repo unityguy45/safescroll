@@ -13,6 +13,7 @@ Keeps Instagram on the web familiar for teens while it filters explicit and risk
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `extension/`.
 4. The dashboard opens. Create a parent PIN.
 5. Open http://localhost:8787. Posts show as "Checking post…", then they are cleared, flagged, blurred or hidden.
+   The TikTok mock (For You items and an Explore grid) is at http://localhost:8787/tiktok/. Rebuild its thumbnails with `node scripts/build-tiktok-feed.mjs`.
 
 To refresh the mock feed with current posts from Oriane, run `node scripts/build-test-feed.mjs`. Instagram image links expire after a few days.
 
@@ -27,7 +28,7 @@ Same code as the Chrome extension, repackaged by `node scripts/build-firefox.mjs
 1. `./scripts/serve-test-feed.sh`
 2. In Firefox open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and pick `dist/safescroll-firefox.zip` (or `dist/firefox/manifest.json`).
 3. The parent dashboard opens. Set a PIN and paste your Oriane key in **Oriane AI**.
-4. Open http://localhost:8787 or instagram.com.
+4. Open http://localhost:8787, http://localhost:8787/tiktok/, instagram.com or tiktok.com.
 
 Temporary add-ons are removed when Firefox restarts. A permanent install needs the add-on signed through addons.mozilla.org. If the feed isn't filtered, check `about:addons` → SafeScroll → **Permissions** and allow the sites.
 

@@ -1,4 +1,4 @@
-/* SafeScroll content script: classifies Instagram posts (feed, Explore/profile grids, Reels, post pages) and applies flag / blur / block. */
+/* SafeScroll content script: classifies Instagram posts (feed, grids, Reels, post pages) and TikTok videos (For You, grids, video pages), then applies flag / blur / block. */
 (() => {
   const T = window.SafeScrollThemes;
   const root = document.documentElement;
@@ -9,6 +9,13 @@
   const PAGE_RE = /^\/(?:p|reel|tv)\/([A-Za-z0-9_-]{5,})/;
   const REELS_RE = /^\/reels\/([A-Za-z0-9_-]{5,})/;
   const HIDING = ['pending', 'blur', 'block'];
+  const SITE =
+    /(^|\.)tiktok\.com$/.test(location.hostname) || (location.hostname === 'localhost' && location.pathname.startsWith('/tiktok'))
+      ? 'tiktok'
+      : 'instagram';
+  const TT_CODE_RE = /\/(?:video|photo)\/(\d{8,})/;
+  const TT_PAGE_RE = /^\/@[^/]+\/(?:video|photo)\/(\d{8,})/;
+  const TT_TILE = '[data-e2e="explore-item"], [data-e2e="user-post-item"], [data-e2e="search_top-item"], [data-e2e="search_video-item"]';
   const state = new WeakMap(); // el -> { key, themes, mode, revealed }
   const byKey = new Map(); // key -> Set(el)
   let config = { modes: T.defaultModes(), strictMode: true, replaceBlocked: true, customKeywords: [] };
@@ -49,6 +56,31 @@
   }
 
   function candidates() {
+    return SITE === 'tiktok' ? ttCandidates() : igCandidates();
+  }
+
+  // TikTok: For You items are <article>s; grid cards (Explore, profiles, search) wrap a /video/ link.
+  function ttCandidates() {
+    const out = [...document.querySelectorAll('article')].map((el) => [el, 'reel']);
+    if (TT_PAGE_RE.test(location.pathname)) {
+      const v = [...document.querySelectorAll('video')].find((x) => !x.closest(`article, ${OURS}`));
+      if (v) out.push([reelBox(v), 'page']);
+    }
+    const tiles = new Set();
+    for (const a of document.querySelectorAll('a[href*="/video/"], a[href*="/photo/"]')) {
+      if (a.closest(`article, ${OURS}`) || !TT_CODE_RE.test(a.getAttribute('href'))) continue;
+      const r = a.getBoundingClientRect();
+      if (r.width < 100 || r.height < 100) continue;
+      tiles.add(a.closest(TT_TILE) || a);
+    }
+    for (const c of document.querySelectorAll('[data-e2e^="explore-hero-card"]')) {
+      if (!c.closest(OURS) && c.getBoundingClientRect().width >= 100) tiles.add(c);
+    }
+    for (const t of tiles) out.push([t, 'tile']);
+    return out;
+  }
+
+  function igCandidates() {
     const out = [...document.querySelectorAll(POST_SELECTOR)].map((el) => [el, 'feed']);
     const main = document.querySelector('main');
     if (!main) return out;
@@ -70,7 +102,46 @@
     return out;
   }
 
+  function visibleText(el) {
+    const parts = [...el.children].filter((c) => !c.matches(OURS)).map((c) => c.innerText || c.textContent || '');
+    const alts = [...el.querySelectorAll('img[alt]')].filter((i) => !i.closest(OURS)).map((i) => i.alt);
+    return [...parts, ...alts].join(' ').replace(/\s+/g, ' ').trim().slice(0, 3000);
+  }
+
+  // TikTok shows the playing video's caption in one shared layer outside the <article>. It is only trusted once
+  // the same article has been on screen for a second, so the previous video's caption is not attributed to it.
+  const activeReel = { el: null, since: 0 };
+  function activeCaption(el) {
+    const r = el.getBoundingClientRect();
+    if (Math.abs(r.top) > r.height / 2) return '';
+    if (activeReel.el !== el) {
+      activeReel.el = el;
+      activeReel.since = Date.now();
+      setTimeout(scan, 1100);
+      return '';
+    }
+    if (Date.now() - activeReel.since < 1000) return '';
+    const layer = document.querySelector('[data-e2e="anchoring-description-layer"]');
+    return layer && !el.contains(layer) ? layer.innerText || '' : '';
+  }
+
+  function extractTikTok(el, kind) {
+    let code = kind === 'page' ? location.pathname.match(TT_PAGE_RE)?.[1] || null : null;
+    for (const a of code ? [] : el.matches('a[href]') ? [el] : el.querySelectorAll('a[href]')) {
+      const m = !a.closest(OURS) && a.getAttribute('href').match(TT_CODE_RE);
+      if (m) {
+        code = m[1];
+        break;
+      }
+    }
+    if (!code) code = el.querySelector('[id^="xgwrapper-"]')?.id.match(/-(\d{8,})$/)?.[1] || null;
+    let text = visibleText(el);
+    if (kind === 'reel') text = `${text} ${activeCaption(el)}`.replace(/\s+/g, ' ').trim().slice(0, 3000);
+    return { code, text, key: code || hash(text.slice(0, 400)) };
+  }
+
   function extract(el, kind = 'feed') {
+    if (SITE === 'tiktok') return extractTikTok(el, kind);
     let code = null;
     if (kind === 'page') code = location.pathname.match(PAGE_RE)?.[1] || null;
     if (kind === 'tile') code = el.getAttribute('href').match(CODE_RE)?.[1] || null;
@@ -89,9 +160,7 @@
     if (!code && kind === 'reel' && Math.abs(el.getBoundingClientRect().top) < 120) {
       code = location.pathname.match(REELS_RE)?.[1] || null;
     }
-    const parts = [...el.children].filter((c) => !c.matches(OURS)).map((c) => c.innerText || c.textContent || '');
-    const alts = [...el.querySelectorAll('img[alt]')].filter((i) => !i.closest(OURS)).map((i) => i.alt);
-    const text = [...parts, ...alts].join(' ').replace(/\s+/g, ' ').trim().slice(0, 3000);
+    const text = visibleText(el);
     return { code, text, key: code || hash(text.slice(0, 400)) };
   }
 
@@ -293,6 +362,13 @@
       const prev = state.get(el);
       const info = extract(el, kind);
       if (prev && (prev.key === info.key || !info.code)) {
+        // Captions often render after the media; re-check the words when more text appears.
+        if (prev.key === info.key && info.text.length > prev.text.length) {
+          prev.text = info.text;
+          const before = String(prev.themes);
+          if (prev.themes) recompute(prev);
+          if (prev.themes && String(prev.themes) !== before) apply(el);
+        }
         // Re-attach overlays React may have removed.
         const needs = ['blur', 'block', 'flag'].includes(el.dataset.ssState) || (el.dataset.ssState === 'pending' && config.strictMode);
         if (needs && !el.querySelector(':scope > .ss-overlay, :scope > .ss-flag')) apply(el);

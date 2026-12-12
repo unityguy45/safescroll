@@ -122,8 +122,11 @@ function keywordQueries(theme) {
   return queries;
 }
 
+// TikTok video IDs are long numbers; Instagram shortcodes are base64-like.
+const platformOf = (code) => (/^\d{15,}$/.test(code) ? 'tiktok' : 'instagram');
+
 function platformIdFilter(codes) {
-  return { platformId: { includes: codes.map((c) => ({ platform: 'instagram', platformId: c })) } };
+  return { platformId: { includes: codes.map((c) => ({ platform: platformOf(c), platformId: c })) } };
 }
 
 async function searchByCodes(codes, namedQueries, key) {

@@ -3,7 +3,7 @@
   "name": "SafeScroll \u2014 Teen Feed Shield",
   "short_name": "SafeScroll",
   "version": "0.1.0",
-  "description": "Keeps the Instagram feed familiar while filtering explicit and risky content, powered by Oriane. PIN-protected parent dashboard with high-level trend alerts.",
+  "description": "Keeps Instagram and TikTok familiar while filtering explicit and risky content, powered by Oriane. PIN-protected parent dashboard with high-level trend alerts.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -34,6 +34,7 @@
     {
       "matches": [
         "https://www.instagram.com/*",
+        "https://www.tiktok.com/*",
         "http://localhost:8787/*"
       ],
       "js": [
@@ -48,7 +49,6 @@
     },
     {
       "matches": [
-        "https://www.tiktok.com/*",
         "https://www.youtube.com/*",
         "https://m.youtube.com/*"
       ],
@@ -66,6 +66,7 @@
       ],
       "matches": [
         "https://www.instagram.com/*",
+        "https://www.tiktok.com/*",
         "http://localhost:8787/*"
       ]
     }
