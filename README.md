@@ -2,6 +2,8 @@
 
 Keeps Instagram and TikTok familiar for teens while it filters explicit and risky posts. Filtering uses Oriane (transcripts, on-screen text, hashtags and visual similarity) plus a built-in keyword filter. Parents get a PIN-protected dashboard with per-theme **Allow / Flag / Blur / Block** controls, their own blocked words, screen time per app and high-level trend alerts. Alerts include counts only, never post history.
 
+**Live demo:** https://unityguy45.github.io/safescroll/ (mock Instagram and TikTok feeds, plus a download link for the Chrome extension). Install the extension and reload the demo to watch posts get filtered. Redeploy with `./scripts/build-site.sh` and push `dist/site` to the `gh-pages` branch.
+
 ## Screenshots
 
 All feed screenshots come from the local mock feeds in `test-feed/` (public posts from Oriane's index plus a few sample posts). No real account is shown.
