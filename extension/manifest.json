@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "SafeScroll \u2014 Teen Feed Shield",
+  "name": "SafeScroll — Teen Feed Shield",
   "short_name": "SafeScroll",
   "version": "0.1.0",
   "description": "Keeps Instagram and TikTok familiar while filtering explicit and risky content, powered by Oriane. PIN-protected parent dashboard with high-level trend alerts.",
@@ -35,7 +35,8 @@
       "matches": [
         "https://www.instagram.com/*",
         "https://www.tiktok.com/*",
-        "http://localhost:8787/*"
+        "http://localhost:8787/*",
+        "https://unityguy45.github.io/safescroll/*"
       ],
       "js": [
         "src/themes.js",
@@ -67,7 +68,8 @@
       "matches": [
         "https://www.instagram.com/*",
         "https://www.tiktok.com/*",
-        "http://localhost:8787/*"
+        "http://localhost:8787/*",
+        "https://unityguy45.github.io/safescroll/*"
       ]
     }
   ]

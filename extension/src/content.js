@@ -10,7 +10,7 @@
   const REELS_RE = /^\/reels\/([A-Za-z0-9_-]{5,})/;
   const HIDING = ['pending', 'blur', 'block'];
   const SITE =
-    /(^|\.)tiktok\.com$/.test(location.hostname) || (location.hostname === 'localhost' && location.pathname.startsWith('/tiktok'))
+    /(^|\.)tiktok\.com$/.test(location.hostname) || (!/(^|\.)instagram\.com$/.test(location.hostname) && /\/tiktok(\/|$)/.test(location.pathname))
       ? 'tiktok'
       : 'instagram';
   const TT_CODE_RE = /\/(?:video|photo)\/(\d{8,})/;

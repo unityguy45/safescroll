@@ -138,9 +138,9 @@
     return Object.fromEntries(ALL_THEMES.map((t) => [t.id, t.defaultMode]));
   }
 
-  // Sites whose time is tracked. The local mock feed counts as Instagram.
+  // Sites whose time is tracked. The mock feeds (local and the hosted demo) count as Instagram.
   const SITES = [
-    { id: 'instagram', label: 'Instagram', color: '#E1306C', hosts: ['instagram.com', 'localhost:8787', '10.0.2.2:8787'] },
+    { id: 'instagram', label: 'Instagram', color: '#E1306C', hosts: ['instagram.com', 'localhost:8787', '10.0.2.2:8787', 'unityguy45.github.io'] },
     { id: 'tiktok', label: 'TikTok', color: '#111113', hosts: ['tiktok.com'] },
     { id: 'youtube', label: 'YouTube', color: '#FF0033', hosts: ['youtube.com'] },
   ];
