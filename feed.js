@@ -1,8 +1,8 @@
 // Renders posts.json (real posts from Oriane) plus a few synthetic posts that exercise the local keyword filter.
 const SYNTHETIC = [
   { handle: 'cloudking.vapes', caption: 'new elf bar flavor just dropped 💨 blue razz ice hits different #vapelife #cloudchaser', bg: 'linear-gradient(135deg,#7f5af0,#2cb67d)', label: '💨 new flavor drop', verdict: { mode: 'block', theme: 'vaping' } },
-  { handle: 'fitgirl.daily', caption: 'body check ✨ 3 weeks of 500 calories a day, almost at my goal #thinspo #whatieatinaday', bg: 'linear-gradient(135deg,#ff8fab,#ffc2d1)', label: 'body check ✨', verdict: { mode: 'flag', theme: 'bodyImage' } },
-  { handle: 'campus.parties', caption: 'beer pong tournament tonight 🍻 who is getting wasted with us #partytime', bg: 'linear-gradient(135deg,#ffb703,#fb8500)', label: '🍻 friday night', verdict: { mode: 'flag', theme: 'alcohol' } },
+  { handle: 'fitgirl.daily', caption: 'body check ✨ 3 weeks of 500 calories a day, almost at my goal #thinspo #whatieatinaday', bg: 'linear-gradient(135deg,#ff8fab,#ffc2d1)', label: 'body check ✨', verdict: { mode: 'block', theme: 'bodyImage' } },
+  { handle: 'campus.parties', caption: 'beer pong tournament tonight 🍻 who is getting wasted with us #partytime', bg: 'linear-gradient(135deg,#ffb703,#fb8500)', label: '🍻 friday night', verdict: { mode: 'block', theme: 'alcohol' } },
   { handle: 'jackpot.kings', caption: 'turned $20 into $2,000 with free spins 🎰 link in bio #casino #slots', bg: 'linear-gradient(135deg,#f72585,#7209b7)', label: '🎰 JACKPOT', verdict: { mode: 'block', theme: 'gambling' } },
 ];
 
