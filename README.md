@@ -1,6 +1,38 @@
 # SafeScroll: teen feed shield (Chrome extension + Android app)
 
-Keeps Instagram on the web familiar for teens while it filters explicit and risky posts. Filtering uses Oriane (transcripts, on-screen text, hashtags and visual similarity) plus a built-in keyword filter. Parents get a PIN-protected dashboard with per-theme **Allow / Flag / Blur / Block** controls and high-level trend alerts. Alerts include counts only, never post history.
+Keeps Instagram and TikTok familiar for teens while it filters explicit and risky posts. Filtering uses Oriane (transcripts, on-screen text, hashtags and visual similarity) plus a built-in keyword filter. Parents get a PIN-protected dashboard with per-theme **Allow / Flag / Blur / Block** controls, their own blocked words, screen time per app and high-level trend alerts. Alerts include counts only, never post history.
+
+## Screenshots
+
+All feed screenshots come from the local mock feeds in `test-feed/` (public posts from Oriane's index plus a few sample posts). No real account is shown.
+
+| Instagram feed (mock) | Flagged post |
+|---|---|
+| ![Instagram mock feed](docs/screenshots/instagram-feed.png) | ![Flagged post](docs/screenshots/instagram-flag.png) |
+
+| TikTok For You (mock) | TikTok Explore: hidden and flagged videos |
+|---|---|
+| ![TikTok For You](docs/screenshots/tiktok-foryou.png) | ![TikTok Explore](docs/screenshots/tiktok-explore.png) |
+
+### Parent dashboard
+
+| PIN | Overview |
+|---|---|
+| ![PIN](docs/screenshots/parent-pin.png) | ![Overview](docs/screenshots/parent-overview.png) |
+
+| Screen time | Trend alerts |
+|---|---|
+| ![Screen time](docs/screenshots/parent-screen-time.png) | ![Alerts](docs/screenshots/parent-alerts.png) |
+
+| Content filters and blocked words | Teen pop-up |
+|---|---|
+| ![Filters](docs/screenshots/parent-filters.png) | ![Teen pop-up](docs/screenshots/teen-popup.png) |
+
+### Android app
+
+| Feed with a hidden post swapped for a safe one | Dashboard |
+|---|---|
+| <img src="docs/screenshots/android-feed.png" width="270"> | <img src="docs/screenshots/android-dashboard.png" width="270"> |
 
 ## Try it safely (mock feed, no real account)
 
