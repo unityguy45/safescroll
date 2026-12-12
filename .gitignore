@@ -1,0 +1,6 @@
+# Local secrets — never commit
+extension/config.local.json
+*.local.json
+.env
+node_modules/
+dist/

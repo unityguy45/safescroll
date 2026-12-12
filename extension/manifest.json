@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "SafeScroll — Teen Feed Shield",
+  "short_name": "SafeScroll",
+  "version": "0.1.0",
+  "description": "Keeps the Instagram feed familiar while filtering explicit and risky content, powered by Oriane. PIN-protected parent dashboard with high-level trend alerts.",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "SafeScroll" },
+  "options_ui": { "page": "dashboard.html", "open_in_tab": true },
+  "background": { "service_worker": "src/background.js" },
+  "permissions": ["storage", "notifications", "alarms"],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://connect.oriane.xyz/*",
+    "http://localhost:8787/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*", "http://localhost:8787/*"],
+      "js": ["src/themes.js", "src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["icons/*"], "matches": ["https://www.instagram.com/*", "http://localhost:8787/*"] }
+  ]
+}

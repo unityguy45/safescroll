@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SafeScroll</title>
+  <link rel="stylesheet" href="ui/base.css" />
+  <link rel="stylesheet" href="ui/popup.css" />
+</head>
+<body class="popup">
+  <header class="pop-head">
+    <img src="icons/icon48.png" alt="" width="32" height="32" />
+    <div>
+      <div class="pop-title">SafeScroll</div>
+      <div class="pop-status"><span class="dot dot--on"></span>Protection is on</div>
+    </div>
+  </header>
+  <section class="pop-stats">
+    <div class="stat"><div class="stat-num" id="scanned">0</div><div class="stat-label">Posts checked today</div></div>
+    <div class="stat"><div class="stat-num" id="filtered">0</div><div class="stat-label">Filtered today</div></div>
+  </section>
+  <p class="pop-note">SafeScroll hides posts that may be explicit or risky. Your parents only see totals, never what you looked at.</p>
+  <button class="btn btn--dark btn--block" id="openDashboard">Parent dashboard</button>
+  <script src="ui/popup.js"></script>
+</body>
+</html>

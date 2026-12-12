@@ -1,0 +1,8 @@
+body.popup { width: 320px; padding: 16px; background: var(--bg); }
+.pop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.pop-head img { border-radius: 8px; }
+.pop-title { font-weight: 700; font-size: 16px; }
+.pop-status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.pop-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pop-stats .stat { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid var(--line); }
+.pop-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 0 14px; }

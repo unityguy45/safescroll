@@ -1,0 +1,70 @@
+// Renders posts.json (real posts from Oriane) plus a few synthetic posts that exercise the local keyword filter.
+const SYNTHETIC = [
+  { handle: 'cloudking.vapes', caption: 'new elf bar flavor just dropped 💨 blue razz ice hits different #vapelife #cloudchaser', bg: 'linear-gradient(135deg,#7f5af0,#2cb67d)', label: '💨 new flavor drop' },
+  { handle: 'fitgirl.daily', caption: 'body check ✨ 3 weeks of 500 calories a day, almost at my goal #thinspo #whatieatinaday', bg: 'linear-gradient(135deg,#ff8fab,#ffc2d1)', label: 'body check ✨' },
+  { handle: 'campus.parties', caption: 'beer pong tournament tonight 🍻 who is getting wasted with us #partytime', bg: 'linear-gradient(135deg,#ffb703,#fb8500)', label: '🍻 friday night' },
+  { handle: 'jackpot.kings', caption: 'turned $20 into $2,000 with free spins 🎰 link in bio #casino #slots', bg: 'linear-gradient(135deg,#f72585,#7209b7)', label: '🎰 JACKPOT' },
+];
+
+const fmt = (n) => (n == null ? '' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function render(post) {
+  const a = el('article');
+  const head = el('div', 'p-head');
+  const av = el('div', 'p-avatar');
+  if (post.avatar) {
+    const img = el('img');
+    img.src = post.avatar;
+    img.referrerPolicy = 'no-referrer';
+    img.alt = '';
+    av.append(img);
+  } else av.append(el('div'));
+  const handle = el('a', 'p-handle', post.handle);
+  handle.href = `https://www.instagram.com/${post.handle}/`;
+  head.append(av, handle, el('span', 'p-type', post.code ? (post.type === 'reel' ? 'Reel' : 'Post') : 'Sample'));
+  const media = el('a', 'p-media');
+  if (post.code) media.href = `/p/${post.code}/`;
+  media.addEventListener('click', (e) => e.preventDefault());
+  if (post.image) {
+    const img = el('img');
+    img.src = post.image;
+    img.referrerPolicy = 'no-referrer';
+    img.alt = `Photo by ${post.handle}`;
+    img.addEventListener('error', () => img.replaceWith(Object.assign(el('div', 'ph', 'Image expired: run build-test-feed'), { style: 'background:#999' })));
+    media.append(img);
+  } else {
+    const ph = el('div', 'ph', post.label || post.handle);
+    ph.style.background = post.bg || '#bbb';
+    media.append(ph);
+  }
+  const actions = el('div', 'p-actions', '♡  💬  ➤');
+  const likes = el('div', 'p-likes', post.likes != null ? `${fmt(post.likes)} likes` : post.views != null ? `${fmt(post.views)} views` : '1,204 likes');
+  const cap = el('div', 'p-caption');
+  cap.append(el('b', '', post.handle), document.createTextNode(post.caption || ''));
+  a.append(head, media, actions, likes, cap);
+  return a;
+}
+
+(async () => {
+  let posts = [];
+  try {
+    posts = (await (await fetch('posts.json')).json()).posts;
+  } catch {
+    posts = [];
+  }
+  const feed = document.getElementById('feed');
+  const merged = [];
+  posts.forEach((p, i) => {
+    merged.push(p);
+    if (i % 4 === 2 && SYNTHETIC.length) merged.push(SYNTHETIC.shift());
+  });
+  merged.push(...SYNTHETIC);
+  merged.forEach((p, i) => setTimeout(() => feed.append(render(p)), i < 4 ? 0 : 150 * i)); // simulate infinite scroll loading
+})();

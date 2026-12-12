@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SafeScroll — Parent dashboard</title>
+  <link rel="stylesheet" href="ui/base.css" />
+  <link rel="stylesheet" href="ui/dashboard.css" />
+</head>
+<body>
+  <!-- PIN gate (create / unlock) -->
+  <section id="gate" class="gate" hidden>
+    <div class="gate-inner">
+      <img src="icons/icon128.png" alt="" class="gate-logo" />
+      <h1 id="gateTitle">Enter parent PIN</h1>
+      <p id="gateSub" class="gate-sub">The dashboard is locked to keep settings safe.</p>
+      <div class="pin-dots" id="pinDots"></div>
+      <p class="gate-error" id="gateError" role="alert"></p>
+      <div class="keypad" id="keypad"></div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <div id="app" class="app" hidden>
+    <aside class="side">
+      <div class="brand"><img src="icons/icon48.png" alt="" width="28" height="28" /> SafeScroll</div>
+      <nav class="nav" id="nav">
+        <button data-view="overview" class="active">Overview</button>
+        <button data-view="filters">Content filters</button>
+        <button data-view="alerts">Alerts <span class="badge" id="alertBadge" hidden></span></button>
+        <button data-view="interests">Safe swaps</button>
+        <button data-view="oriane">Oriane AI</button>
+        <button data-view="security">PIN & security</button>
+      </nav>
+      <button class="btn btn--light lock-btn" id="lockBtn">Lock dashboard</button>
+    </aside>
+
+    <main class="main">
+      <!-- Overview -->
+      <section data-panel="overview">
+        <header class="page-head">
+          <div>
+            <h1>This week</h1>
+            <p class="muted">High-level trends only. SafeScroll never stores what your teen viewed, searched or messaged.</p>
+          </div>
+        </header>
+        <div class="stats-grid">
+          <div class="card stat"><div class="stat-num" id="sToday">0</div><div class="stat-label">Posts checked today</div></div>
+          <div class="card stat"><div class="stat-num" id="sFiltered">0</div><div class="stat-label">Blurred or hidden today</div></div>
+          <div class="card stat"><div class="stat-num" id="sFlagged">0</div><div class="stat-label">Flagged today</div></div>
+          <div class="card stat"><div class="stat-num" id="sAlerts">0</div><div class="stat-label">Alerts this week</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Filtered content by day</h2><span class="muted" id="weekTotal"></span></div>
+          <div class="chart" id="chart"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Top themes this week</h2></div>
+          <div id="topThemes" class="theme-bars"></div>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section data-panel="filters" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Content filters</h1>
+            <p class="muted">Choose how SafeScroll handles each theme.</p>
+          </div>
+        </header>
+        <div class="mode-help card">
+          <div><b>Allow</b><span>Show normally</span></div>
+          <div><b>Flag</b><span>Show with a heads-up label and count it toward alerts</span></div>
+          <div><b>Blur</b><span>Blur it. Your teen can tap to view</span></div>
+          <div><b>Block</b><span>Hide it and show a safe post instead</span></div>
+        </div>
+        <div id="themeList" class="theme-list"></div>
+        <div class="card toggles">
+          <label class="toggle-row">
+            <div><b>Check before showing</b><span>Keep posts blurred until they've been checked, so nothing flashes on screen.</span></div>
+            <input type="checkbox" id="strictMode" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <div><b>Replace hidden posts</b><span>Show a safe post that matches your teen's interests in place of a hidden one.</span></div>
+            <input type="checkbox" id="replaceBlocked" class="switch" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Alerts -->
+      <section data-panel="alerts" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Trend alerts</h1>
+            <p class="muted">You get an alert when a theme shows up often in a single day. Alerts give counts, not posts.</p>
+          </div>
+          <label class="inline-select">Alert after
+            <select id="alertThreshold">
+              <option value="3">3 posts</option>
+              <option value="5">5 posts</option>
+              <option value="10">10 posts</option>
+              <option value="20">20 posts</option>
+            </select>
+            in a day
+          </label>
+        </header>
+        <div id="alertList" class="alert-list"></div>
+      </section>
+
+      <!-- Interests -->
+      <section data-panel="interests" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Safe swaps</h1>
+            <p class="muted">When a post is hidden, SafeScroll can suggest a popular, safe post about something your teen enjoys instead. Suggestions come from Oriane's index of public posts.</p>
+          </div>
+        </header>
+        <div class="card">
+          <div class="chips" id="chips"></div>
+          <form id="interestForm" class="chip-form">
+            <input id="interestInput" placeholder="Add an interest, e.g. skateboarding" maxlength="40" />
+            <button class="btn btn--dark" type="submit">Add</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Oriane -->
+      <section data-panel="oriane" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Oriane AI</h1>
+            <p class="muted">Oriane checks each post's transcript, on-screen text, hashtags and visuals, not just its caption. If Oriane is off or unavailable, SafeScroll falls back to its built-in keyword filter.</p>
+          </div>
+        </header>
+        <div class="card toggles">
+          <label class="toggle-row">
+            <div><b>Use Oriane</b><span>Check posts against Oriane's analysis of transcripts and on-screen text.</span></div>
+            <input type="checkbox" id="orianeEnabled" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <div><b>Visual detection</b><span>Also compare each post's visuals against examples of each theme.</span></div>
+            <input type="checkbox" id="orianeVisual" class="switch" />
+          </label>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Connection</h2><span id="orianeStatus" class="status-chip">Not tested</span></div>
+          <p class="muted" id="keySource"></p>
+          <form id="keyForm" class="chip-form">
+            <input id="keyInput" type="password" placeholder="Paste a different Oriane API key (optional)" autocomplete="off" />
+            <button class="btn btn--light" type="submit">Save key</button>
+          </form>
+          <button class="btn btn--dark" id="testOriane">Test connection</button>
+        </div>
+      </section>
+
+      <!-- Security -->
+      <section data-panel="security" hidden>
+        <header class="page-head"><div><h1>PIN & security</h1><p class="muted">The dashboard locks after 10 minutes of inactivity. Five wrong PINs lock it for 60 seconds.</p></div></header>
+        <div class="card">
+          <div class="card-head"><h2>Change PIN</h2></div>
+          <form id="pinForm" class="chip-form">
+            <input id="newPin" type="password" inputmode="numeric" pattern="\d{4,6}" placeholder="New 4–6 digit PIN" maxlength="6" />
+            <button class="btn btn--dark" type="submit">Update PIN</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Reset activity</h2></div>
+          <p class="muted">Clears trend counts, alerts and cached checks. Settings stay the same.</p>
+          <button class="btn btn--danger" id="clearStats">Clear activity</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="src/themes.js"></script>
+  <script src="ui/dashboard.js"></script>
+</body>
+</html>
