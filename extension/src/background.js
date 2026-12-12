@@ -1,5 +1,5 @@
 /* SafeScroll background service worker: settings, PIN, Oriane lookups, stats and trend alerts. */
-importScripts('themes.js');
+if (typeof importScripts === 'function') importScripts('themes.js'); // Firefox loads themes.js via manifest
 
 const { THEMES, CUSTOM_THEME, THEME_BY_ID, SITES, strongestMode, defaultModes } = self.SafeScrollThemes;
 const ORIANE = 'https://connect.oriane.xyz/rest';

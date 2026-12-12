@@ -20,6 +20,19 @@ To refresh the mock feed with current posts from Oriane, run `node scripts/build
 
 With the extension loaded, open https://www.instagram.com. The same filter runs on feed posts (`<article>` elements).
 
+## Firefox
+
+Same code as the Chrome extension, repackaged by `node scripts/build-firefox.mjs` into `dist/firefox/` and `dist/safescroll-firefox.zip`. Needs Firefox 128 or newer.
+
+1. `./scripts/serve-test-feed.sh`
+2. In Firefox open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and pick `dist/safescroll-firefox.zip` (or `dist/firefox/manifest.json`).
+3. The parent dashboard opens. Set a PIN and paste your Oriane key in **Oriane AI**.
+4. Open http://localhost:8787 or instagram.com.
+
+Temporary add-ons are removed when Firefox restarts. A permanent install needs the add-on signed through addons.mozilla.org. If the feed isn't filtered, check `about:addons` → SafeScroll → **Permissions** and allow the sites.
+
+Differences from the Chrome build, all applied by the build script: an event-page background instead of a service worker, a gecko add-on ID, `chrome` aliased to Firefox's `browser` API (`firefox/compat-firefox.js`), and the test feed matched as `http://localhost/*` because Firefox match patterns can't include a port.
+
 ## Android app (Safe-Web Client)
 
 `mobile/android` is an Android app that wraps Instagram's mobile site in a WebView. It runs the **same** extension code: `themes.js`, `background.js`, `content.js`/`content.css` and `dashboard.html` are copied from `extension/` at build time. `mobile/shared/android-shim.js` provides the `chrome.*` APIs they need.
