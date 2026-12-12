@@ -1,11 +1,14 @@
-/* SafeScroll content script: classifies Instagram feed posts and applies flag / blur / block. */
+/* SafeScroll content script: classifies Instagram posts (feed, Explore/profile grids, Reels, post pages) and applies flag / blur / block. */
 (() => {
   const T = window.SafeScrollThemes;
   const root = document.documentElement;
   root.classList.add('ss-on', 'ss-strict');
 
-  const CODE_RE = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,})/;
+  const CODE_RE = /\/(?:p|reel|reels|tv)\/(?!audio\/)([A-Za-z0-9_-]{5,})/;
   const POST_SELECTOR = 'article';
+  const PAGE_RE = /^\/(?:p|reel|tv)\/([A-Za-z0-9_-]{5,})/;
+  const REELS_RE = /^\/reels\/([A-Za-z0-9_-]{5,})/;
+  const HIDING = ['pending', 'blur', 'block'];
   const state = new WeakMap(); // el -> { key, themes, mode, revealed }
   const byKey = new Map(); // key -> Set(el)
   let config = { modes: T.defaultModes(), strictMode: true, replaceBlocked: true, customKeywords: [] };
@@ -30,9 +33,48 @@
 
   const OURS = '.ss-overlay, .ss-flag';
 
-  function extract(el) {
+  // The tallest box around a Reels video that holds only that video and isn't much wider than it.
+  function reelBox(v) {
+    let e = v.parentElement;
+    const w = v.getBoundingClientRect().width || 1;
+    while (
+      e.parentElement &&
+      e.parentElement.tagName !== 'MAIN' &&
+      e.parentElement.querySelectorAll('video').length === 1 &&
+      e.parentElement.getBoundingClientRect().width <= w * 1.3
+    ) {
+      e = e.parentElement;
+    }
+    return e;
+  }
+
+  function candidates() {
+    const out = [...document.querySelectorAll(POST_SELECTOR)].map((el) => [el, 'feed']);
+    const main = document.querySelector('main');
+    if (!main) return out;
+    const path = location.pathname;
+    if (PAGE_RE.test(path) && !main.querySelector(POST_SELECTOR)) return [...out, [main, 'page']];
+    const reels = [];
+    if (REELS_RE.test(path)) {
+      for (const v of main.querySelectorAll('video')) {
+        if (!v.closest(`${POST_SELECTOR}, ${OURS}`)) reels.push(reelBox(v));
+      }
+      out.push(...[...new Set(reels)].map((el) => [el, 'reel']));
+    }
+    for (const a of main.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]')) {
+      if (a.closest(`${POST_SELECTOR}, ${OURS}`) || reels.some((r) => r.contains(a))) continue;
+      const r = a.getBoundingClientRect();
+      if (r.width < 100 || r.height < 100) continue;
+      out.push([a, 'tile']);
+    }
+    return out;
+  }
+
+  function extract(el, kind = 'feed') {
     let code = null;
-    for (const a of el.querySelectorAll('a[href]')) {
+    if (kind === 'page') code = location.pathname.match(PAGE_RE)?.[1] || null;
+    if (kind === 'tile') code = el.getAttribute('href').match(CODE_RE)?.[1] || null;
+    for (const a of code ? [] : el.querySelectorAll('a[href]')) {
       if (a.closest(OURS)) continue;
       const m = a.getAttribute('href').match(CODE_RE);
       if (m) {
@@ -40,13 +82,16 @@
         break;
       }
     }
-    if (!code) {
+    if (!code && kind === 'feed') {
       const m = location.pathname.match(CODE_RE);
       if (m && document.querySelectorAll(POST_SELECTOR).length === 1) code = m[1];
     }
+    if (!code && kind === 'reel' && Math.abs(el.getBoundingClientRect().top) < 120) {
+      code = location.pathname.match(REELS_RE)?.[1] || null;
+    }
     const parts = [...el.children].filter((c) => !c.matches(OURS)).map((c) => c.innerText || c.textContent || '');
     const alts = [...el.querySelectorAll('img[alt]')].filter((i) => !i.closest(OURS)).map((i) => i.alt);
-    const text = [...parts, ...alts].join(' ').replace(/\s+/g, ' ').trim();
+    const text = [...parts, ...alts].join(' ').replace(/\s+/g, ' ').trim().slice(0, 3000);
     return { code, text, key: code || hash(text.slice(0, 400)) };
   }
 
@@ -101,8 +146,53 @@
     });
     card.append(btn);
     o.append(card);
+    o.addEventListener('click', swallow);
     el.prepend(o);
   }
+
+  function swallow(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  // Grids, Reels and post pages keep their layout: the post is covered instead of collapsed.
+  function renderCover(el, s) {
+    removeOverlay(el);
+    const o = makeEl('div', 'ss-overlay ss-overlay--cover');
+    const card = makeEl('div', el.dataset.ssKind === 'tile' ? 'ss-card ss-card--sm' : 'ss-card');
+    const icon = makeEl('div', 'ss-icon');
+    icon.innerHTML = shieldSvg();
+    card.append(icon, makeEl('div', 'ss-title', 'Post hidden'), makeEl('div', 'ss-text', `Filtered for ${joinLabels(labels(s.themes))}.`));
+    o.append(card);
+    o.addEventListener('click', swallow);
+    el.prepend(o);
+  }
+
+  // Hidden or blurred videos must not keep playing sound behind the overlay.
+  function syncVideos(el) {
+    const hide = HIDING.includes(el.dataset.ssState);
+    for (const v of el.querySelectorAll('video')) {
+      if (hide && !v.paused) {
+        v.dataset.ssPaused = '1';
+        v.pause();
+      } else if (!hide && v.dataset.ssPaused) {
+        delete v.dataset.ssPaused;
+        v.play().catch(() => {});
+      }
+    }
+  }
+
+  document.addEventListener(
+    'play',
+    (e) => {
+      const box = e.target.closest?.('[data-ss-state]');
+      if (box && HIDING.includes(box.dataset.ssState)) {
+        e.target.dataset.ssPaused = '1';
+        e.target.pause();
+      }
+    },
+    true
+  );
 
   function renderFlag(el, s) {
     removeOverlay(el);
@@ -159,6 +249,7 @@
     if (!s.themes) {
       el.dataset.ssState = 'pending';
       if (config.strictMode) renderPending(el);
+      syncVideos(el);
       return;
     }
     let mode = T.strongestMode(s.themes, config.modes);
@@ -168,7 +259,9 @@
     if (mode === 'allow') removeOverlay(el);
     else if (mode === 'flag') renderFlag(el, s);
     else if (mode === 'blur') renderBlur(el, s);
-    else renderBlock(el, s);
+    else if (el.dataset.ssKind === 'feed') renderBlock(el, s);
+    else renderCover(el, s);
+    syncVideos(el);
   }
 
   function track(el, key) {
@@ -176,11 +269,29 @@
     byKey.get(key).add(el);
   }
 
+  const tracked = new Set();
+
+  // Instagram reuses elements across navigations (e.g. <main>), so drop SafeScroll state from anything no longer a post.
+  function release(el) {
+    removeOverlay(el);
+    delete el.dataset.ssState;
+    delete el.dataset.ssThemes;
+    delete el.dataset.ssKind;
+    syncVideos(el);
+    state.delete(el);
+    tracked.delete(el);
+  }
+
   function scan() {
-    for (const el of document.querySelectorAll(POST_SELECTOR)) {
+    const found = candidates();
+    const current = new Set(found.map(([el]) => el));
+    for (const el of [...tracked]) if (!current.has(el)) release(el);
+    for (const [el, kind] of found) {
+      tracked.add(el);
       if (el.closest('.ss-overlay')) continue;
+      el.dataset.ssKind = kind;
       const prev = state.get(el);
-      const info = extract(el);
+      const info = extract(el, kind);
       if (prev && (prev.key === info.key || !info.code)) {
         // Re-attach overlays React may have removed.
         const needs = ['blur', 'block', 'flag'].includes(el.dataset.ssState) || (el.dataset.ssState === 'pending' && config.strictMode);

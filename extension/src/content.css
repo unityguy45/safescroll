@@ -1,20 +1,23 @@
 /* Hide posts until SafeScroll has checked them (strict mode). */
 html.ss-on.ss-strict article:not([data-ss-state]) > *,
-article[data-ss-state='pending'] > :not(.ss-overlay) {
+[data-ss-state='pending'] > :not(.ss-overlay) {
   filter: blur(28px) !important;
   pointer-events: none !important;
 }
-article[data-ss-state='blur'] > :not(.ss-overlay) {
+[data-ss-state='blur'] > :not(.ss-overlay),
+[data-ss-state='block']:not([data-ss-kind='feed']) > :not(.ss-overlay) {
   filter: blur(36px) saturate(0.6) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
-article[data-ss-state='pending'],
-article[data-ss-state='blur'] {
+[data-ss-state='pending'],
+[data-ss-state='blur'],
+[data-ss-state='block']:not([data-ss-kind='feed']),
+[data-ss-state='flag']:not([data-ss-kind='feed']) {
   position: relative !important;
   overflow: hidden !important;
 }
-article[data-ss-state='block'] > :not(.ss-overlay) {
+[data-ss-kind='feed'][data-ss-state='block'] > :not(.ss-overlay) {
   display: none !important;
 }
 
@@ -202,4 +205,42 @@ article[data-ss-state='block'] > :not(.ss-overlay) {
   height: 8px;
   border-radius: 50%;
   flex: none;
+}
+
+/* Grid tiles, Reels and post pages: cover the post in place. */
+.ss-overlay--cover {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #121214;
+  cursor: default;
+}
+.ss-card--sm {
+  padding: 12px;
+}
+.ss-card--sm .ss-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+.ss-card--sm .ss-title {
+  font-size: 14px;
+}
+.ss-card--sm .ss-text,
+.ss-card--sm .ss-btn {
+  font-size: 12px;
+}
+[data-ss-kind]:not([data-ss-kind='feed']) > .ss-flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+}
+[data-ss-kind='page'] > .ss-overlay--cover {
+  align-items: flex-start;
+  padding-top: 25vh;
 }
