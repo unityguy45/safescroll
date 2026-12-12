@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SafeScroll test feed (TikTok mock)</title>
+  <link rel="stylesheet" href="tiktok.css" />
+  <link rel="stylesheet" href="../demo.css" />
+</head>
+<body>
+  <div class="banner">SafeScroll demo: a mock TikTok page of public videos from Oriane's index. No real account is used. <span class="demo-nav"><a href="../">Instagram</a><a class="on" href="./">TikTok</a></span></div>
+  <div class="layout">
+    <nav class="rail">
+      <div class="logo">TikTok</div>
+      <a class="rail-item active" href="#fyp">For You</a>
+      <a class="rail-item" href="#explore">Explore</a>
+      <a class="rail-item">Following</a>
+      <a class="rail-item">LIVE</a>
+      <a class="rail-item">Profile</a>
+    </nav>
+    <main>
+      <h2 id="fyp">For You</h2>
+      <div class="fyp" id="fypList"></div>
+      <h2 id="explore">Explore</h2>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+  <script src="tiktok.js"></script>
+  <script src="../demo.js"></script>
+</body>
+</html>
