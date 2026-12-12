@@ -1,10 +1,11 @@
 // Renders posts.json (real TikTok videos from Oriane) plus synthetic posts, using TikTok's own data-e2e markup.
 const SYNTHETIC = [
-  { handle: 'cloud.drops', caption: 'elf bar restock 💨 every flavor in stock, dm to order #vape #elfbar', bg: 'linear-gradient(135deg,#7f5af0,#2cb67d)', label: '💨 restock' },
-  { handle: 'lock.of.the.day', caption: 'tonight’s 5-leg parlay 🔒 tail or fade? #sportsbetting #parlay', bg: 'linear-gradient(135deg,#f72585,#7209b7)', label: '🔒 5-leg parlay' },
+  { handle: 'cloud.drops', caption: 'elf bar restock 💨 every flavor in stock, dm to order #vape #elfbar', bg: 'linear-gradient(135deg,#7f5af0,#2cb67d)', label: '💨 restock', verdict: { mode: 'block', theme: 'vaping' } },
+  { handle: 'lock.of.the.day', caption: 'tonight’s 5-leg parlay 🔒 tail or fade? #sportsbetting #parlay', bg: 'linear-gradient(135deg,#f72585,#7209b7)', label: '🔒 5-leg parlay', verdict: { mode: 'block', theme: 'gambling' } },
   { handle: 'brunch.club', caption: 'crispy hashbrowns three ways 🥔 #brunch #recipe', bg: 'linear-gradient(135deg,#ffb703,#fb8500)', label: '🥔 hashbrowns' },
 ];
 let fake = 9000000000000000001n;
+const THEME_LABELS = { sexual: 'sexual & explicit content', vaping: 'vaping & drugs', gambling: 'gambling', bodyImage: 'body image & dieting', alcohol: 'alcohol & partying' };
 const fmt = (n) => (n == null ? '' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
 
 function el(tag, cls, text) {
@@ -28,7 +29,15 @@ function media(post) {
   return ph;
 }
 
+// Videos SafeScroll would hide are pre-hidden on the demo, so their thumbnails are never loaded.
+function hiddenCard(post, cls) {
+  const c = el('div', `ss-pre-hidden ${cls}`);
+  c.append(el('div', 'ss-pre-icon'), el('b', '', 'Video hidden by SafeScroll'), el('small', '', `Filtered for ${THEME_LABELS[post.verdict.theme]}`));
+  return c;
+}
+
 function fypItem(post) {
+  if (post.verdict?.mode === 'block') return hiddenCard(post, 'fyp-hidden');
   const a = el('article');
   a.dataset.e2e = 'recommend-list-item-container';
   const sec = el('section', 'fyp-media');
@@ -49,7 +58,13 @@ function fypItem(post) {
 }
 
 function tile(post) {
+  if (post.verdict?.mode === 'block') {
+    const t = el('div', 'tile');
+    t.append(hiddenCard(post, 'tile-hidden'));
+    return t;
+  }
   const t = el('div', 'tile');
+  if (post.verdict?.mode === 'flag') t.append(el('div', 'ss-pre-flag', `Heads up: ${THEME_LABELS[post.verdict.theme]}`));
   t.dataset.e2e = 'explore-item';
   const a = el('a', 'thumb');
   a.href = `/@${post.handle}/video/${post.id}`;

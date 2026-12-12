@@ -1,8 +1,16 @@
 # SafeScroll: teen feed shield (Chrome extension + Android app)
 
+## Why I made this
+
+It's almost impossible to stay off social media, especially when you're young. The main problem is that the algorithm isn't really built for younger audiences. There are safeguards in place, but a lot of the time they don't do much.
+
+So I made SafeScroll to counter that. It blocks anything that could be inappropriate before it reaches your feed, without taking away the feel of the app. As a kid, I don't like tools that feel too restrictive. SafeScroll keeps the same social media experience, just without the shackles.
+
+## What it does
+
 Keeps Instagram and TikTok familiar for teens while it filters explicit and risky posts. Filtering uses Oriane (transcripts, on-screen text, hashtags and visual similarity) plus a built-in keyword filter. Parents get a PIN-protected dashboard with per-theme **Allow / Flag / Blur / Block** controls, their own blocked words, screen time per app and high-level trend alerts. Alerts include counts only, never post history.
 
-**Live demo:** https://unityguy45.github.io/safescroll/ (mock Instagram and TikTok feeds, plus a download link for the Chrome extension). Install the extension and reload the demo to watch posts get filtered. Redeploy with `./scripts/build-site.sh` and push `dist/site` to the `gh-pages` branch.
+**Live demo:** https://unityguy45.github.io/safescroll/ (mock Instagram and TikTok feeds already filtered the way SafeScroll filters them, plus a download link for the Chrome extension). Redeploy with `./scripts/build-site.sh` and push `dist/site` to the `gh-pages` branch.
 
 ## Screenshots
 
