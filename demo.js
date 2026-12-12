@@ -7,7 +7,7 @@
 
   const cta = document.createElement('div');
   cta.className = 'ss-demo-cta';
-  cta.innerHTML = `<img class="ss-demo-logo" alt="" src="${LOGO}"><div><b>Like what you see?</b><small id="ssDemoStatus">Without the extension this is just a normal feed.</small></div><button class="ss-demo-btn" type="button">Download the real thing</button>`;
+  cta.innerHTML = `<img class="ss-demo-logo" alt="" src="${LOGO}"><div><b>Like what you see?</b><small id="ssDemoStatus">This demo shows what SafeScroll hides. Get it for your real feeds.</small></div><button class="ss-demo-btn" type="button">Download the real thing</button>`;
 
   const dlg = document.createElement('dialog');
   dlg.className = 'ss-demo-dialog';
@@ -19,7 +19,7 @@
       <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
       <li>Click <b>Load unpacked</b> and pick the unzipped folder.</li>
       <li>Set a parent PIN. Add an Oriane API key in <b>Oriane AI</b> for full filtering, or use the built-in keyword filter.</li>
-      <li>Come back to this page and reload it to watch posts get filtered. It also works on instagram.com and tiktok.com.</li>
+      <li>Open instagram.com or tiktok.com. Posts get filtered as you scroll.</li>
     </ol>
     <div class="ss-demo-row"><a class="ss-demo-btn" href="${ZIP}" download>Download for Chrome</a><a class="link" href="${REPO}" target="_blank" rel="noopener">Source on GitHub</a></div>`;
 
