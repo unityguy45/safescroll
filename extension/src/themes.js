@@ -76,7 +76,19 @@
     },
   ];
 
-  const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+  // Parent-entered words and phrases behave like one extra theme.
+  const CUSTOM_THEME = {
+    id: 'custom',
+    label: 'Your blocked words',
+    description: 'Words and phrases you added',
+    defaultMode: 'block',
+    color: '#3E63DD',
+    keywords: [],
+    hashtags: [],
+    visualPrompt: null,
+  };
+  const ALL_THEMES = [...THEMES, CUSTOM_THEME];
+  const THEME_BY_ID = Object.fromEntries(ALL_THEMES.map((t) => [t.id, t]));
 
   function escapeRegex(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -101,6 +113,18 @@
     return hits;
   }
 
+  let customCache = { key: null, re: null };
+  function classifyCustom(text, words) {
+    const list = (words || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+    if (!text || !list.length) return [];
+    const key = list.join('\u0000');
+    if (customCache.key !== key) {
+      const alts = list.map((w) => escapeRegex(w.replace(/^#/, '')));
+      customCache = { key, re: new RegExp(`(^|[^\\p{L}\\p{N}])#?(${alts.join('|')})(?=$|[^\\p{L}\\p{N}])`, 'iu') };
+    }
+    return customCache.re.test(text) ? [CUSTOM_THEME.id] : [];
+  }
+
   function strongestMode(themeIds, modes) {
     let best = 'allow';
     for (const id of themeIds) {
@@ -111,8 +135,22 @@
   }
 
   function defaultModes() {
-    return Object.fromEntries(THEMES.map((t) => [t.id, t.defaultMode]));
+    return Object.fromEntries(ALL_THEMES.map((t) => [t.id, t.defaultMode]));
   }
 
-  root.SafeScrollThemes = { MODES, MODE_RANK, THEMES, THEME_BY_ID, classifyText, strongestMode, defaultModes };
+  // Sites whose time is tracked. The local mock feed counts as Instagram.
+  const SITES = [
+    { id: 'instagram', label: 'Instagram', color: '#E1306C', hosts: ['instagram.com', 'localhost:8787', '10.0.2.2:8787'] },
+    { id: 'tiktok', label: 'TikTok', color: '#111113', hosts: ['tiktok.com'] },
+    { id: 'youtube', label: 'YouTube', color: '#FF0033', hosts: ['youtube.com'] },
+  ];
+  function siteFor(host) {
+    const h = String(host || '').toLowerCase();
+    return SITES.find((s) => s.hosts.some((x) => h === x || h.endsWith('.' + x)))?.id || null;
+  }
+
+  root.SafeScrollThemes = {
+    MODES, MODE_RANK, THEMES, CUSTOM_THEME, ALL_THEMES, THEME_BY_ID, SITES,
+    classifyText, classifyCustom, strongestMode, defaultModes, siteFor,
+  };
 })(typeof self !== 'undefined' ? self : window);

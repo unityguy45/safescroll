@@ -1,4 +1,4 @@
-const { THEMES, THEME_BY_ID, MODES } = window.SafeScrollThemes;
+const { THEMES, ALL_THEMES, CUSTOM_THEME, THEME_BY_ID, MODES, SITES } = window.SafeScrollThemes;
 const $ = (id) => document.getElementById(id);
 const send = (msg) => chrome.runtime.sendMessage(msg);
 let data = null;
@@ -120,6 +120,7 @@ async function refresh() {
   if (!res?.ok) return lockUi();
   data = res;
   renderOverview();
+  renderScreenTime();
   renderFilters();
   renderAlerts();
   renderInterests();
@@ -159,14 +160,15 @@ function renderOverview() {
   $('chart').replaceChildren(
     ...data.days.map((d, i) => {
       const bar = h('div', { class: 'bar', style: `height:${Math.max(2, (totals[i] / max) * 100)}%`, title: `${totals[i]} posts` });
-      for (const t of THEMES) {
+      for (const t of ALL_THEMES) {
         const n = d.themes?.[t.id] || 0;
         if (n) bar.append(h('span', { style: `height:${(n / totals[i]) * 100}%;background:${t.color}` }));
       }
       return h('div', { class: 'bar-col' }, bar, h('div', { class: `bar-label ${i === 6 ? 'today' : ''}` }, dayLabel(d.day, i)));
     })
   );
-  $('legend').replaceChildren(...THEMES.map((t) => h('span', {}, h('i', { style: `background:${t.color}` }), t.label)));
+  const legendThemes = data.settings.customKeywords?.length ? ALL_THEMES : THEMES;
+  $('legend').replaceChildren(...legendThemes.map((t) => h('span', {}, h('i', { style: `background:${t.color}` }), t.label)));
 
   const week = {};
   for (const d of data.days) for (const [k, v] of Object.entries(d.themes || {})) week[k] = (week[k] || 0) + v;
@@ -184,6 +186,50 @@ function renderOverview() {
   $('alertBadge').textContent = unread;
 }
 
+function fmtDur(secs) {
+  const m = Math.round((secs || 0) / 60);
+  if (secs > 0 && m === 0) return '<1m';
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+}
+
+function renderScreenTime() {
+  const days = data.usageDays || [];
+  const sum = (d, f) => Object.values(d.sites).reduce((a, u) => a + (u[f] || 0), 0);
+  const totals = days.map((d) => sum(d, 'seconds'));
+  const today = days[days.length - 1] || { sites: {} };
+  const activeDays = totals.filter((t) => t > 0).length;
+  const week = totals.reduce((a, b) => a + b, 0);
+  $('tToday').textContent = fmtDur(totals[totals.length - 1]);
+  $('tAvg').textContent = fmtDur(activeDays ? week / activeDays : 0);
+  $('tSessions').textContent = sum(today, 'sessions');
+  $('tLate').textContent = fmtDur(days.reduce((a, d) => a + sum(d, 'late'), 0));
+  $('tWeek').textContent = `${fmtDur(week)} this week`;
+  const max = Math.max(60, ...totals);
+  $('timeChart').replaceChildren(
+    ...days.map((d, i) => {
+      const bar = h('div', { class: 'bar', style: `height:${Math.max(2, (totals[i] / max) * 100)}%`, title: fmtDur(totals[i]) });
+      for (const s of SITES) {
+        const n = d.sites[s.id]?.seconds || 0;
+        if (n) bar.append(h('span', { style: `height:${(n / totals[i]) * 100}%;background:${s.color}` }));
+      }
+      return h('div', { class: 'bar-col' }, bar, h('div', { class: `bar-label ${i === 6 ? 'today' : ''}` }, dayLabel(d.day, i)));
+    })
+  );
+  $('timeLegend').replaceChildren(...SITES.map((s) => h('span', {}, h('i', { style: `background:${s.color}` }), s.label)));
+  $('siteRows').replaceChildren(
+    ...SITES.map((s) => {
+      const t = today.sites[s.id] || {};
+      const wk = days.reduce((a, d) => a + (d.sites[s.id]?.seconds || 0), 0);
+      const sessions = t.sessions || 0;
+      return h('div', { class: 'site-row' },
+        h('div', { class: 'theme-swatch', style: `background:${s.color}` }, s.label[0]),
+        h('div', { class: 'theme-info' }, h('b', {}, s.label), h('span', {}, `Today ${fmtDur(t.seconds)} · ${sessions} session${sessions === 1 ? '' : 's'}`)),
+        h('div', { class: 'site-week' }, h('b', {}, fmtDur(wk)), h('span', {}, 'this week'))
+      );
+    })
+  );
+}
+
 async function save(patch, msg = 'Saved') {
   const res = await send({ type: 'saveSettings', patch });
   if (!res.ok) return lockUi();
@@ -191,26 +237,39 @@ async function save(patch, msg = 'Saved') {
   toast(msg);
 }
 
+function modeControl(t) {
+  const s = data.settings;
+  const seg = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': t.label });
+  for (const m of MODES) {
+    seg.append(
+      h('button', {
+        type: 'button',
+        'data-mode': m,
+        role: 'radio',
+        'aria-checked': String(s.modes[t.id] === m),
+        class: s.modes[t.id] === m ? 'on' : '',
+        onclick: async () => {
+          await save({ modes: { [t.id]: m } }, `${t.label}: ${m}`);
+          renderFilters();
+        },
+      }, m[0].toUpperCase() + m.slice(1))
+    );
+  }
+  return seg;
+}
+
 function renderFilters() {
   const s = data.settings;
+  const words = s.customKeywords || [];
+  $('kwChips').replaceChildren(
+    ...(words.length
+      ? words.map((w) => h('span', { class: 'chip' }, w, h('button', { type: 'button', 'aria-label': `Remove ${w}`, onclick: () => save({ customKeywords: words.filter((x) => x !== w) }, 'Word removed').then(renderFilters) }, '×')))
+      : [h('span', { class: 'muted small' }, 'No words added yet.')])
+  );
+  $('kwMode').replaceChildren(modeControl(CUSTOM_THEME));
   $('themeList').replaceChildren(
     ...THEMES.map((t) => {
-      const seg = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': t.label });
-      for (const m of MODES) {
-        seg.append(
-          h('button', {
-            type: 'button',
-            'data-mode': m,
-            role: 'radio',
-            'aria-checked': String(s.modes[t.id] === m),
-            class: s.modes[t.id] === m ? 'on' : '',
-            onclick: async () => {
-              await save({ modes: { [t.id]: m } }, `${t.label}: ${m}`);
-              renderFilters();
-            },
-          }, m[0].toUpperCase() + m.slice(1))
-        );
-      }
+      const seg = modeControl(t);
       return h('div', { class: 'theme-row' }, h('div', { class: 'theme-swatch', style: `background:${t.color}` }, t.label[0]), h('div', { class: 'theme-info' }, h('b', {}, t.label), h('span', {}, t.description)), seg);
     })
   );
@@ -235,6 +294,7 @@ const TIPS = {
   violence: 'Fight clips spread fast. Ask whether these show up for them or for friends.',
   selfHarm: 'If you are worried, talk directly and kindly. In the US you can call or text 988 for support.',
   alcohol: 'Party content is common. Talk about how what you see online differs from real life.',
+  custom: 'A word you added keeps showing up. It may be worth asking what is trending with their friends.',
 };
 
 function renderAlerts() {
@@ -297,6 +357,15 @@ function bind() {
     $('interestInput').value = '';
     renderInterests();
   });
+  $('kwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = $('kwInput').value.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (v.replace(/^#/, '').length < 2) return toast('Enter at least 2 characters');
+    const list = data.settings.customKeywords || [];
+    if (!list.includes(v)) await save({ customKeywords: [...list, v] }, `Blocking "${v}"`);
+    $('kwInput').value = '';
+    renderFilters();
+  });
   $('keyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const res = await send({ type: 'setApiKey', apiKey: $('keyInput').value });
@@ -324,7 +393,7 @@ function bind() {
     refresh();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.stats || changes.alerts) && !$('app').hidden) refresh();
+    if (area === 'local' && (changes.stats || changes.alerts || changes.usage) && !$('app').hidden) refresh();
   });
 }
 

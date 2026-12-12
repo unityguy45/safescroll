@@ -8,7 +8,7 @@
   const POST_SELECTOR = 'article';
   const state = new WeakMap(); // el -> { key, themes, mode, revealed }
   const byKey = new Map(); // key -> Set(el)
-  let config = { modes: T.defaultModes(), strictMode: true, replaceBlocked: true };
+  let config = { modes: T.defaultModes(), strictMode: true, replaceBlocked: true, customKeywords: [] };
   let suggestions = null;
   let suggestionIndex = 0;
   let pending = [];
@@ -188,11 +188,11 @@
         continue;
       }
       if (!info.text && !info.code) continue;
-      const s = { key: info.key, themes: null, localThemes: T.classifyText(info.text), revealed: false };
+      const s = { key: info.key, text: info.text, themes: null, remote: [], revealed: false };
       state.set(el, s);
       track(el, info.key);
       apply(el);
-      pending.push({ key: info.key, code: info.code, localThemes: s.localThemes });
+      pending.push({ key: info.key, code: info.code, localThemes: localThemes(s) });
     }
     if (pending.length && !sendTimer) sendTimer = setTimeout(flush, 60);
   }
@@ -202,32 +202,47 @@
     const items = pending.splice(0, 25);
     if (pending.length) sendTimer = setTimeout(flush, 60);
     const res = await send({ type: 'classify', items });
-    const results = res?.results || items.map((i) => ({ key: i.key, themes: i.localThemes }));
+    const results = res?.results || items.map((i) => ({ key: i.key, themes: i.localThemes, remote: [] }));
     if (results.some((r) => T.strongestMode(r.themes, config.modes) === 'block') && config.replaceBlocked && !suggestions) {
       const sres = await send({ type: 'getSuggestions' });
       suggestions = sres?.items || [];
     }
-    for (const r of results) setThemes(r.key, r.themes);
+    for (const r of results) setRemote(r.key, r.remote || []);
   }
 
-  function setThemes(key, themes) {
+  function localThemes(s) {
+    return [...T.classifyText(s.text), ...T.classifyCustom(s.text, config.customKeywords)];
+  }
+
+  function recompute(s) {
+    s.themes = [...new Set([...localThemes(s), ...s.remote])];
+  }
+
+  function setRemote(key, themes) {
     for (const el of byKey.get(key) || []) {
       const s = state.get(el);
       if (!s || s.key !== key) continue;
-      s.themes = [...new Set([...(s.themes || []), ...themes])];
+      s.remote = [...new Set([...s.remote, ...themes])];
+      recompute(s);
       apply(el);
     }
   }
 
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === 'verdictUpdate') setThemes(msg.key, msg.themes);
+    if (msg.type === 'verdictUpdate') setRemote(msg.key, msg.themes);
   });
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== 'local' || !changes.settings) return;
     await loadConfig();
     suggestions = null;
-    for (const set of byKey.values()) for (const el of set) apply(el);
+    for (const set of byKey.values()) {
+      for (const el of set) {
+        const s = state.get(el);
+        if (s && s.themes) recompute(s);
+        apply(el);
+      }
+    }
   });
 
   let scheduled = false;

@@ -50,12 +50,15 @@ Limits: the teen can still open the native Instagram app, so pair this with Andr
 | Content script (pending/blur/block/flag UI) | `extension/src/content.js`, `content.css` |
 | Oriane lookups, verdict cache, stats, alerts, PIN | `extension/src/background.js` |
 | Parent dashboard | `extension/dashboard.html`, `ui/dashboard.*` |
+| Screen-time timer (Instagram, TikTok, YouTube) | `extension/src/usage.js` |
 | Teen-facing popup | `extension/popup.html`, `ui/popup.*` |
 
 - Each post's shortcode is looked up in batches with `POST /rest/contents/search`, filtered by `platformId`. Each theme is a set of named queries over caption, transcript, on-screen text and hashtags.
 - Visual similarity runs as a second pass. It uses one Oriane text asset per theme, and posts it matches are upgraded in place.
 - Posts Oriane hasn't indexed fall back to the local keyword classifier.
 - Stats store only daily counts per theme. They never store post IDs or captions.
+- **Blocked words:** parents add words in **Content filters**. They're matched locally against captions and hashtags, and through Oriane against captions, transcripts and on-screen text. They act as one extra theme with its own Allow/Flag/Blur/Block mode.
+- **Screen time:** each site tab sends a 15-second heartbeat while it's visible and in use: focused on desktop, scrolled or tapped within the last 2 minutes, or playing a video. Only daily seconds, session counts and late-night seconds (10pm–6am) are stored. A new session starts after a 5-minute gap.
 
 ## Secrets
 

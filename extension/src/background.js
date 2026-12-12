@@ -1,7 +1,7 @@
 /* SafeScroll background service worker: settings, PIN, Oriane lookups, stats and trend alerts. */
 importScripts('themes.js');
 
-const { THEMES, THEME_BY_ID, strongestMode, defaultModes } = self.SafeScrollThemes;
+const { THEMES, CUSTOM_THEME, THEME_BY_ID, SITES, strongestMode, defaultModes } = self.SafeScrollThemes;
 const ORIANE = 'https://connect.oriane.xyz/rest';
 const BATCH_SIZE = 20;
 const BATCH_DELAY_MS = 250;
@@ -9,6 +9,8 @@ const VERDICT_TTL_MS = 7 * 24 * 3600 * 1000;
 const MAX_VERDICTS = 3000;
 const SUGGESTION_TTL_MS = 6 * 3600 * 1000;
 const UNLOCK_MS = 10 * 60 * 1000;
+const SESSION_GAP_MS = 5 * 60 * 1000;
+const MAX_CUSTOM_KEYWORDS = 100;
 
 const DEFAULT_SETTINGS = {
   modes: defaultModes(),
@@ -16,6 +18,7 @@ const DEFAULT_SETTINGS = {
   replaceBlocked: true,
   alertThreshold: 3,
   interests: ['soccer', 'cooking', 'drawing'],
+  customKeywords: [],
   oriane: { enabled: true, apiKey: '', visual: true, visualMinScore: 0.5 },
   pin: null, // { salt, hash }
 };
@@ -87,18 +90,36 @@ async function oriane(path, { method = 'GET', body, query } = {}, key) {
 }
 
 function activeThemes(settings) {
-  return THEMES.filter((t) => settings.modes[t.id] !== 'allow');
+  const list = THEMES.filter((t) => settings.modes[t.id] !== 'allow');
+  const words = settings.customKeywords || [];
+  if (words.length && settings.modes.custom !== 'allow') {
+    const tags = words.filter((w) => !/\s/.test(w)).map((w) => '#' + w.replace(/^#/, ''));
+    list.push({ ...CUSTOM_THEME, keywords: words.map((w) => w.replace(/^#/, '')), hashtags: tags });
+  }
+  return list;
+}
+
+function cleanKeywords(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const w = String(raw).trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 60);
+    if (w.replace(/^#/, '').length >= 2 && !out.includes(w)) out.push(w);
+  }
+  return out.slice(0, MAX_CUSTOM_KEYWORDS);
 }
 
 // One named query per field so a match on any field counts (names are stripped back to the theme id).
 function keywordQueries(theme) {
   const kw = { includesExactly: { values: theme.keywords } };
-  return [
+  const queries = [
     { name: `${theme.id}__caption`, operator: 'and', filters: { caption: kw } },
     { name: `${theme.id}__transcript`, operator: 'and', filters: { transcript: kw } },
     { name: `${theme.id}__onScreenText`, operator: 'and', filters: { onScreenText: kw } },
-    { name: `${theme.id}__hashtags`, operator: 'and', filters: { hashtags: { exactMatch: { values: theme.hashtags } } } },
   ];
+  if (theme.hashtags.length) {
+    queries.push({ name: `${theme.id}__hashtags`, operator: 'and', filters: { hashtags: { exactMatch: { values: theme.hashtags } } } });
+  }
+  return queries;
 }
 
 function platformIdFilter(codes) {
@@ -269,7 +290,7 @@ async function classifyItems(items, tabId) {
       const themes = [...new Set([...localThemes, ...remote])];
       const mode = strongestMode(themes, settings.modes);
       await recordDecision(key, themes, mode, false);
-      return { key, themes, mode, sources };
+      return { key, themes, remote, mode, sources };
     })
   );
 }
@@ -341,6 +362,27 @@ async function maybeAlert(stats, themeIds) {
   else await chrome.storage.local.set({ alertLevels });
 }
 
+// Daily time per site: seconds, sessions and late-night seconds only.
+function recordUsage(site, seconds) {
+  const secs = Math.max(0, Math.min(60, Number(seconds) || 0));
+  if (!secs || !SITES.some((s) => s.id === site)) return Promise.resolve();
+  return serialized(async () => {
+    const now = new Date();
+    const today = dayKey(now);
+    const { usage = { days: {}, last: {} } } = await chrome.storage.local.get('usage');
+    usage.last ||= {};
+    const u = ((usage.days[today] ||= {})[site] ||= { seconds: 0, sessions: 0, late: 0 });
+    if (!usage.last[site] || now.getTime() - usage.last[site] > SESSION_GAP_MS) u.sessions += 1;
+    usage.last[site] = now.getTime();
+    u.seconds += secs;
+    const hour = now.getHours();
+    if (hour >= 22 || hour < 6) u.late += secs;
+    const keys = Object.keys(usage.days).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete usage.days[k];
+    await chrome.storage.local.set({ usage });
+  });
+}
+
 function recordReveal() {
   return serialized(async () => {
     const today = dayKey();
@@ -362,7 +404,7 @@ async function getSuggestions() {
   }
   const key = await getApiKey(settings);
   if (!key || !settings.oriane.enabled || !interests.length) return [];
-  const blocked = THEMES.flatMap((t) => t.keywords).slice(0, 120);
+  const blocked = [...(settings.customKeywords || []), ...THEMES.flatMap((t) => t.keywords)].slice(0, 140);
   const body = {
     operator: 'and',
     filters: {
@@ -456,18 +498,21 @@ function publicSettings(s) {
 
 async function dashboardData() {
   const settings = await getSettings();
-  const { stats = { days: {} }, alerts = [] } = await chrome.storage.local.get(['stats', 'alerts']);
+  const { stats = { days: {} }, alerts = [], usage = { days: {} } } = await chrome.storage.local.get(['stats', 'alerts', 'usage']);
   const days = [];
+  const usageDays = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const k = dayKey(d);
     days.push({ day: k, ...(stats.days[k] || { scanned: 0, filtered: 0, revealed: 0, themes: {}, actions: {} }) });
+    usageDays.push({ day: k, sites: usage.days[k] || {} });
   }
   const cfg = await getLocalConfig();
   return {
     settings: publicSettings(settings),
     days,
+    usageDays,
     alerts,
     orianeKeySource: settings.oriane.apiKey ? 'dashboard' : cfg.orianeApiKey ? 'local-config' : 'none',
     lastOrianeError,
@@ -499,10 +544,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg.type) {
       case 'getContentConfig': {
         const s = await getSettings();
-        return { modes: s.modes, strictMode: s.strictMode, replaceBlocked: s.replaceBlocked };
+        return { modes: s.modes, strictMode: s.strictMode, replaceBlocked: s.replaceBlocked, customKeywords: s.customKeywords };
       }
       case 'classify':
         return { results: await classifyItems(msg.items || [], sender.tab?.id) };
+      case 'usage':
+        await recordUsage(msg.site, msg.seconds);
+        return { ok: true };
       case 'reveal':
         await recordReveal();
         return { ok: true };
@@ -527,9 +575,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'getDashboard':
         return { ok: true, ...(await dashboardData()) };
       case 'saveSettings': {
-        const allowed = ['modes', 'strictMode', 'replaceBlocked', 'alertThreshold', 'interests', 'oriane'];
+        const allowed = ['modes', 'strictMode', 'replaceBlocked', 'alertThreshold', 'interests', 'oriane', 'customKeywords'];
         const patch = Object.fromEntries(Object.entries(msg.patch || {}).filter(([k]) => allowed.includes(k)));
         if (patch.oriane) delete patch.oriane.apiKey;
+        if ('customKeywords' in patch) {
+          patch.customKeywords = cleanKeywords(patch.customKeywords);
+          // Cached Oriane verdicts were computed without the new words.
+          await chrome.storage.local.remove(['verdicts', 'suggestions']);
+        }
         const s = await saveSettings(patch);
         return { ok: true, settings: publicSettings(s) };
       }
@@ -547,7 +600,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return { ok: true };
       }
       case 'clearStats':
-        await chrome.storage.local.remove(['stats', 'seen', 'alerts', 'alertLevels', 'verdicts']);
+        await chrome.storage.local.remove(['stats', 'seen', 'alerts', 'alertLevels', 'verdicts', 'usage']);
         return { ok: true };
       default:
         return { ok: false, error: `Unknown message ${msg.type}` };

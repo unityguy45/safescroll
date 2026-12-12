@@ -83,8 +83,14 @@ class MainActivity : Activity() {
         webView.loadUrl(sources[i].second)
     }
 
+    override fun onPause() {
+        webView.onPause() // marks the page hidden so the usage timer stops
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        webView.onResume()
         // Pick up settings changed in the parent dashboard.
         webView.evaluateJavascript("window.__ssNative&&__ssNative.settingsChanged()", null)
     }

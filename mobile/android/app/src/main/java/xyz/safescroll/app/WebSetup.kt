@@ -29,7 +29,7 @@ object Scripts {
         val css = JSONObject.quote(read(a, "src/content.css"))
         return engine(a) +
             "(function(){var s=document.createElement('style');s.textContent=$css;(document.head||document.documentElement).appendChild(s);})();\n" +
-            iife(read(a, "src/content.js"))
+            iife(read(a, "src/content.js")) + iife(read(a, "src/usage.js"))
     }
 }
 
