@@ -1,4 +1,4 @@
-# SafeScroll: teen feed shield (Chrome extension)
+# SafeScroll: teen feed shield (Chrome extension + Android app)
 
 Keeps Instagram on the web familiar for teens while it filters explicit and risky posts. Filtering uses Oriane (transcripts, on-screen text, hashtags and visual similarity) plus a built-in keyword filter. Parents get a PIN-protected dashboard with per-theme **Allow / Flag / Blur / Block** controls and high-level trend alerts. Alerts include counts only, never post history.
 
@@ -19,6 +19,28 @@ To refresh the mock feed with current posts from Oriane, run `node scripts/build
 ## Real Instagram
 
 With the extension loaded, open https://www.instagram.com. The same filter runs on feed posts (`<article>` elements).
+
+## Android app (Safe-Web Client)
+
+`mobile/android` is an Android app that wraps Instagram's mobile site in a WebView. It runs the **same** extension code: `themes.js`, `background.js`, `content.js`/`content.css` and `dashboard.html` are copied from `extension/` at build time. `mobile/shared/android-shim.js` provides the `chrome.*` APIs they need.
+
+- The scripts are injected with `addDocumentStartJavaScript`, so posts stay blurred until they are checked.
+- Storage, trend-alert notifications and Oriane HTTP calls go through a native bridge (`SafeBridge.kt`). A key set in `local.properties` stays native; page JS only sees a placeholder.
+- The top bar switches between **Test feed** (the mock feed) and **Instagram**. The shield icon opens the PIN-protected parent dashboard.
+- `intent://` "open in app" redirects are blocked.
+
+Build and run (Android SDK 34, JDK 17):
+
+```bash
+cd mobile/android
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties
+echo "oriane.apiKey=..." >> local.properties          # optional, gitignored
+./gradlew installDebug                                 # emulator or USB phone
+```
+
+The test feed defaults to `http://10.0.2.2:8787/` (the emulator's address for your computer). On a real phone, run `BIND=0.0.0.0 ./scripts/serve-test-feed.sh` and build with `-PtestFeed.url=http://<laptop-ip>:8787/`. Then add that host to `res/xml/network_security_config.xml`, which only allows cleartext for the emulator.
+
+Limits: the teen can still open the native Instagram app, so pair this with Android parental controls (Family Link) to block it. Any key built into the APK can be extracted from it, so use a backend proxy before you ship.
 
 ## How it works
 

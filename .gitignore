@@ -4,3 +4,8 @@ extension/config.local.json
 .env
 node_modules/
 dist/
+mobile/android/local.properties
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+*.apk

@@ -21,3 +21,11 @@ article { width: 470px; border-bottom: 1px solid #dbdbdb; padding-bottom: 16px; 
 .p-likes { font-weight: 600; margin-bottom: 4px; }
 .p-caption { line-height: 1.4; white-space: pre-wrap; word-break: break-word; max-height: 5.6em; overflow: hidden; }
 .p-caption b { margin-right: 4px; }
+
+@media (max-width: 700px) {
+  .rail { display: none; }
+  .feed { padding: 8px 0 60px; }
+  article { width: 100%; padding: 0 0 12px; }
+  .p-head, .p-actions, .p-likes, .p-caption { padding-left: 12px; padding-right: 12px; }
+  .p-media { border-radius: 0; border-left: 0; border-right: 0; }
+}
