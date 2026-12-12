@@ -66,7 +66,7 @@ function render(post) {
 (async () => {
   let posts = [];
   try {
-    posts = (await (await fetch('posts.json')).json()).posts;
+    posts = (await (await fetch('posts.json', { cache: 'no-cache' })).json()).posts;
   } catch {
     posts = [];
   }
