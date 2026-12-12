@@ -3,7 +3,7 @@
 .demo-nav a { color: inherit; opacity: 0.7; margin: 0 6px; text-decoration: underline; }
 .demo-nav a.on { opacity: 1; font-weight: 700; text-decoration: none; }
 .ss-demo-cta { position: fixed; right: 20px; bottom: 20px; z-index: 100; display: flex; align-items: center; gap: 12px; background: #fff; color: #111; border-radius: 16px; padding: 12px 14px 12px 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; max-width: 440px; }
-.ss-demo-cta > div { flex: 1; min-width: 180px; }
+.ss-demo-cta > div { flex: 1; min-width: 0; }
 .ss-demo-cta .ss-demo-logo { width: 36px; height: 36px; border-radius: 10px; flex: none; }
 .ss-demo-cta b { display: block; font-size: 14px; }
 .ss-demo-cta small { color: #555; font-size: 12px; }
@@ -31,3 +31,8 @@
 .ss-pre-hidden.fyp-hidden small, .ss-pre-hidden.tile-hidden small { color: #aaa; }
 .ss-pre-flag { background: #fff4d6; color: #7a5600; border-radius: 8px; padding: 6px 10px; margin: 4px 0 8px; font: 600 12px system-ui, sans-serif; }
 [data-ss-state] .ss-pre-flag { display: none; }
+
+.ss-demo-raw { display: block; margin-top: 4px; padding: 0; background: none; border: 0; color: #5b4dd8; font: 600 12px system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.ss-demo-no { background: #f2f2f5; color: #333; border: 0; border-radius: 10px; padding: 9px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.ss-demo-unfiltered { position: sticky; top: 33px; z-index: 49; background: #d92d20; color: #fff; text-align: center; font: 600 13px system-ui, sans-serif; padding: 8px 16px; }
+.ss-demo-unfiltered .ss-demo-raw { display: inline; color: #fff; margin: 0 0 0 6px; font-size: 13px; }

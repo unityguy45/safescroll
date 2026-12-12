@@ -24,6 +24,56 @@
     <div class="ss-demo-row"><a class="ss-demo-btn" href="${ZIP}" download>Download for Chrome</a><a class="link" href="${REPO}" target="_blank" rel="noopener">Source on GitHub</a></div>`;
 
   cta.querySelector('button').onclick = () => dlg.showModal();
+
+  // "See it without SafeScroll": two confirmations, then reload with ?unfiltered.
+  const url = new URL(location.href);
+  const unfiltered = url.searchParams.has('unfiltered');
+  const raw = document.createElement('dialog');
+  raw.className = 'ss-demo-dialog';
+  const steps = [
+    { h: 'Want to see what it looks like without SafeScroll?', p: 'This shows the same feed with nothing hidden.', yes: 'Yes, show me' },
+    { h: 'Are you sure?', p: 'Some of these posts are oversexualized or promote vaping and gambling. That is exactly what SafeScroll hides.', yes: 'Yes, I’m sure' },
+    { h: 'Before you continue', p: 'The posts and images on this page were sourced by Devin (an AI agent) from public posts in Oriane’s index, not by the creator of SafeScroll.', yes: 'Show the unfiltered feed' },
+  ];
+  let step = 0;
+  const showStep = () => {
+    const st = steps[step];
+    raw.innerHTML = `<h2>${st.h}</h2><p>${st.p}</p><div class="ss-demo-row"><button class="ss-demo-btn" type="button" data-yes>${st.yes}</button><button class="ss-demo-no" type="button" data-no>No, keep it filtered</button></div>`;
+    raw.querySelector('[data-no]').onclick = () => raw.close();
+    raw.querySelector('[data-yes]').onclick = () => {
+      if (++step < steps.length) return showStep();
+      url.searchParams.set('unfiltered', '1');
+      location.href = url;
+    };
+  };
+  const rawLink = document.createElement('button');
+  rawLink.type = 'button';
+  rawLink.className = 'ss-demo-raw';
+  if (unfiltered) {
+    cta.querySelector('b').textContent = 'SafeScroll is off';
+    cta.querySelector('#ssDemoStatus').textContent = 'You’re seeing this feed with nothing hidden.';
+    rawLink.textContent = 'Turn SafeScroll back on';
+    rawLink.onclick = () => {
+      url.searchParams.delete('unfiltered');
+      location.href = url;
+    };
+    const bar = document.createElement('div');
+    bar.className = 'ss-demo-unfiltered';
+    bar.textContent = 'Unfiltered view: this is the feed without SafeScroll. Images sourced by Devin (an AI agent), not by the creator of SafeScroll. ';
+    const back = rawLink.cloneNode(true);
+    back.onclick = rawLink.onclick;
+    bar.append(back);
+    document.querySelector('.banner')?.after(bar);
+  } else {
+    rawLink.textContent = 'See it without SafeScroll';
+    rawLink.onclick = () => {
+      step = 0;
+      showStep();
+      raw.showModal();
+    };
+  }
+  cta.querySelector('div').append(rawLink);
+  document.body.append(raw);
   dlg.querySelector('.ss-demo-close').onclick = () => dlg.close();
   dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
   document.body.append(cta, dlg);
@@ -32,6 +82,7 @@
   const timer = setInterval(() => {
     if (!document.querySelector('[data-ss-state]')) return;
     clearInterval(timer);
+    if (unfiltered) return;
     status.textContent = 'SafeScroll is on and filtering this feed.';
     status.classList.add('on');
     cta.querySelector('b').textContent = 'SafeScroll is running';

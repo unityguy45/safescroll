@@ -6,6 +6,9 @@ const SYNTHETIC = [
   { handle: 'jackpot.kings', caption: 'turned $20 into $2,000 with free spins 🎰 link in bio #casino #slots', bg: 'linear-gradient(135deg,#f72585,#7209b7)', label: '🎰 JACKPOT', verdict: { mode: 'block', theme: 'gambling' } },
 ];
 
+// ?unfiltered shows the feed as it looks without SafeScroll (opened from the demo's "See it without SafeScroll" button).
+const UNFILTERED = new URLSearchParams(location.search).has('unfiltered');
+const unfilter = (p) => (UNFILTERED ? { ...p, image: p.image || p.unfilteredImage, avatar: p.avatar || p.unfilteredAvatar, verdict: undefined } : p);
 const THEME_LABELS = { sexual: 'sexual & explicit content', vaping: 'vaping & drugs', gambling: 'gambling', bodyImage: 'body image & dieting', alcohol: 'alcohol & partying' };
 
 const fmt = (n) => (n == null ? '' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
@@ -66,11 +69,12 @@ function render(post) {
 (async () => {
   let posts = [];
   try {
-    posts = (await (await fetch('posts.json', { cache: 'no-cache' })).json()).posts;
+    posts = (await (await fetch('posts.json', { cache: 'no-cache' })).json()).posts.map(unfilter);
   } catch {
     posts = [];
   }
   const feed = document.getElementById('feed');
+  SYNTHETIC.splice(0, SYNTHETIC.length, ...SYNTHETIC.map(unfilter));
   const merged = [];
   posts.forEach((p, i) => {
     merged.push(p);

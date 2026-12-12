@@ -5,6 +5,9 @@ const SYNTHETIC = [
   { handle: 'brunch.club', caption: 'crispy hashbrowns three ways 🥔 #brunch #recipe', bg: 'linear-gradient(135deg,#ffb703,#fb8500)', label: '🥔 hashbrowns' },
 ];
 let fake = 9000000000000000001n;
+// ?unfiltered shows the feed as it looks without SafeScroll (opened from the demo's "See it without SafeScroll" button).
+const UNFILTERED = new URLSearchParams(location.search).has('unfiltered');
+const unfilter = (p) => (UNFILTERED ? { ...p, image: p.image || p.unfilteredImage, avatar: p.avatar || p.unfilteredAvatar, verdict: undefined } : p);
 const THEME_LABELS = { sexual: 'sexual & explicit content', vaping: 'vaping & drugs', gambling: 'gambling', bodyImage: 'body image & dieting', alcohol: 'alcohol & partying' };
 const fmt = (n) => (n == null ? '' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
 
@@ -79,11 +82,11 @@ function tile(post) {
 (async () => {
   let posts = [];
   try {
-    posts = (await (await fetch('posts.json', { cache: 'no-cache' })).json()).posts;
+    posts = (await (await fetch('posts.json', { cache: 'no-cache' })).json()).posts.map(unfilter);
   } catch {
     posts = [];
   }
-  const synth = SYNTHETIC.map((s) => ({ ...s, id: String(fake++), views: 20000 }));
+  const synth = SYNTHETIC.map((s) => unfilter({ ...s, id: String(fake++), views: 20000 }));
   const fyp = document.getElementById('fypList');
   [posts[0], posts[1], synth[0], posts[2], posts[3]].filter(Boolean).forEach((p) => fyp.append(fypItem(p)));
   const grid = document.getElementById('grid');
